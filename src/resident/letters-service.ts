@@ -11,7 +11,7 @@ import { proactiveCallPromptHint } from "../proactive-call";
 import { HEARTBEATS, MAX_HEARTBEATS, LETTER_PREFIX, SKIP, heartbeatPrompt, letterPrompt, stamp } from "../prompts";
 import { inQuietHours, quietHoursInWords, quietHoursOf } from "../quiet-hours";
 import type { Sql } from "../sticker-store";
-import { onMessages } from "../via-aelios";
+import { isOpenAiGpt56, onMessages } from "../via-aelios";
 import type { LetterOutcome } from "./types";
 
 type LetterJob = {
@@ -494,8 +494,8 @@ export class LettersService {
   /**
    * The heartbeat (HEARTBEAT): when the quiet time ends but the automatic letter is not due yet, the
    * resident is asked whether it would like to reach out, and again each LETTER_IDLE_MINUTES after, up to HEARTBEAT
-   * times (3 unless set) until they write. Each one reads the cache the one before kept warm, so each costs about
-   * one message. Only with the one-hour cache: with five minutes it would be gone by then.
+   * times (3 unless set) until they write. The five-minute cache setting also shortens the idle timer,
+   * so keep that short interval ineligible for automatic model calls.
    */
   heartbeatTimes(): number {
     const setting = this.host.cfg().HEARTBEAT?.trim().toLowerCase() ?? "";
@@ -507,8 +507,8 @@ export class LettersService {
 
   heartbeatOn(): boolean {
     const model = this.host.currentModel();
-    const cached = model === "fake" || onMessages(model);
-    return cached && this.heartbeatTimes() > 0 && this.host.cacheTtl() === "1h" && idleMinutes(this.host.cfg()) > 0;
+    const supported = model === "fake" || onMessages(model) || isOpenAiGpt56(model);
+    return supported && this.heartbeatTimes() > 0 && this.host.cacheTtl() === "1h" && idleMinutes(this.host.cfg()) > 0;
   }
 
   /** The n-th heartbeat of this quiet time, and the next one planned if there are more to come. */

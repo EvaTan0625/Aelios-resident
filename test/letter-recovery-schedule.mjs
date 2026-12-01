@@ -191,3 +191,53 @@ test("the actual no-summary recovery callback resumes repeatedly and preserves t
   assert.equal(seenIds.size, 4, "initial wake plus three independently persisted successors");
   assert.equal(f.rows().length, 1, "a fourth recovery wake remains after the third callback");
 });
+
+test("GPT-5.6 idle heartbeats run without a check-in schedule and respect the resident's limits", async (t) => {
+  const noon = Date.UTC(2026, 0, 1, 12);
+  t.mock.timers.enable({ apis: ["Date"], now: noon });
+  const env = { HEARTBEAT: "2" };
+  let model = "openai/gpt-5.6-sol";
+  const storage = new Map([["their_last_at", noon]]);
+  const prompts = [];
+  const schedules = [];
+  const letters = new LettersService({
+    cfg: () => env, currentModel: () => model, cacheTtl: () => env.CACHE_TTL ?? "1h",
+    timeZone: () => "UTC", canOfferProactiveCall: () => false,
+    storage: { get: key => storage.get(key), put: (key, value) => storage.set(key, value), delete: key => storage.delete(key) },
+    submitMessages: async ([message]) => { prompts.push(message.parts[0].text); },
+    schedule: async (...args) => { schedules.push(args); return { id: "next" }; },
+  });
+  for (const name of ["openai/gpt-5.6", "openai/gpt-5.6-sol", "anthropic/claude-sonnet-4"]) {
+    model = name;
+    assert.equal(letters.heartbeatOn(), true, name);
+  }
+  for (const name of ["openai/gpt-5.4", "chatgpt/gpt-5.6-sol", "custom/gpt-5.6"]) {
+    model = name;
+    assert.equal(letters.heartbeatOn(), false, name);
+  }
+  model = "openai/gpt-5.6-sol";
+  for (const [key, value] of [["HEARTBEAT", "0"], ["CACHE_TTL", "5m"], ["LETTER_IDLE_MINUTES", "off"]]) {
+    const previous = env[key];
+    env[key] = value;
+    assert.equal(letters.heartbeatOn(), false, key);
+    if (previous === undefined) delete env[key];
+    else env[key] = previous;
+  }
+  t.mock.timers.tick(55 * 60_000);
+  await letters.heartbeatAgain({ n: 1 });
+  assert.match(prompts[0], /55 minutes/);
+  assert.match(prompts[0], /SKIP/);
+  assert.deepEqual(schedules, [[55 * 60, "heartbeatAgain", { n: 2 }]]);
+  t.mock.timers.tick(55 * 60_000);
+  await letters.heartbeatAgain({ n: 2 });
+  assert.equal(prompts.length, 2);
+  assert.equal(schedules.length, 1);
+  await letters.heartbeatAgain({ n: 3 });
+  env.QUIET_HOURS = "13:00-15:00";
+  await letters.heartbeatAgain({ n: 1 });
+  env.QUIET_HOURS = "off";
+  storage.set("their_last_at", Date.now());
+  await letters.heartbeatAgain({ n: 1 });
+  assert.equal(prompts.length, 2, "limit, quiet hours and recent user activity suppress the call");
+  assert.equal(schedules.length, 1);
+});
