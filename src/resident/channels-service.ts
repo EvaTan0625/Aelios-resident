@@ -324,7 +324,7 @@ export class ChannelsService {
           ? `开，没动静 ${Math.max(1, Math.round(this.host.idleMinutes()))} 分钟、尚不需要写信时问它要不要找你，一段沉默最多 ${this.host.heartbeatTimes()} 次；${this.host.quietHoursLine()}`
           : !this.host.heartbeatTimes()
             ? "关"
-            : "不问（当前模型没有 Anthropic 缓存，或缓存 5 分钟、交接信关着）"
+            : "不问（需要 OpenAI GPT-5.6 或 Anthropic Messages 模型、1 小时缓存设置，并开启闲置交接信）"
       }`,
       `闹钟：${this.host.alarmsOn() ? `开，它定了 ${this.host.alarmCount()} 个` : this.host.alarmCount() ? `关，留着 ${this.host.alarmCount()} 个不响` : "关"}`,
       `主动来电：${this.host.callsOn() ? (speaker(this.host.cfg()) ? `开（网页门，${this.host.quietHoursLine()}）` : "开，但还没配好声音") : "关"}`,

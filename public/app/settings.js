@@ -32,9 +32,9 @@ function residentSettingsPage(getEpoch, invalidateDoor) {
         help: '企业微信会把透明底变成黑底，所以发出去之前先把透明的地方垫成聊天背景的颜色，表情看着就像贴在聊天里。默认是微信浅色模式的聊天背景；在企业微信 App 里看、或者用深色模式的，换成对得上的颜色，也可以自己填，比如 #F5F5F5。' }
     ] },
     { id: 'heartbeat', title: '主动找你和闹钟', fields: [
-      { key: 'CHECKIN_SCHEDULE', label: '主动找你', help: '比如 every day at 09:00、every weekday at 21:30、every 3 hours。空着就不主动找。', def: '不主动找' },
+      { key: 'CHECKIN_SCHEDULE', label: '主动找你', help: '比如 every day at 09:00、every weekday at 21:30、every 3 hours。留空只关闭定时找你，心跳单独设置。', def: '不主动找' },
       { key: 'HEARTBEAT', label: '没动静时问它几次要不要找你', def: '3', picks: ['0', '1', '3', '5', '10'],
-        help: '默认 55 分钟没人说话，当前携带的聊天还没达到写信门槛，或没有旧内容可收，就问它一句要不要找你，它不想就不发；之后每 55 分钟再问一次，问满这么多次或者你说话为止。每次都读热着的缓存，花的跟你发一条差不多，还把缓存续一小时。0 不问，最多 10。缓存选 5 分钟时不问。' },
+        help: '默认 55 分钟没人说话，当前携带的聊天还没达到写信门槛，或没有旧内容可收，就问它一句要不要找你，它不想就不发；之后每 55 分钟再问一次，问满这么多次或者你说话为止。OpenAI GPT-5.6 和 Anthropic Messages 模型可用。每次判断都会调用模型。0 不问，最多 10。缓存设置选 1 小时，并启用闲置交接信。' },
       { key: 'QUIET_HOURS', label: '夜里别问', def: '00:00-08:00', hours: true,
         picks: ['00:00-08:00', '23:00-07:00', '01:00-09:00', 'off'],
         pickLabels: { '00:00-08:00': '0 点到 8 点', '23:00-07:00': '23 点到 7 点', '01:00-09:00': '1 点到 9 点', off: '关，夜里也问' },

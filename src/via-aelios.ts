@@ -55,6 +55,11 @@ export function takesCompletionTokens(name: string): boolean {
   return Number(gpt[1]) >= 5 && !chat;
 }
 
+/** The two Aelios names for the OpenAI API's GPT-5.6 Sol model. */
+export function isOpenAiGpt56(model: unknown): boolean {
+  return model === "openai/gpt-5.6" || model === "openai/gpt-5.6-sol";
+}
+
 /** Whether Aelios gets this model on the Messages API: Anthropic's, or any Claude through another provider. */
 export function onMessages(id: string): boolean {
   const name = aeliosName(id).toLowerCase();
@@ -157,7 +162,7 @@ function sender(messages: boolean, auxiliary: boolean, report?: MemoryReport, th
     if (messages) body = withoutOldThinkingIn(body);
     if (messages && thinking) body = withThinking(body, typeof thinking.effort === "function" ? thinking.effort() : thinking.effort);
     // GPT-5.6 Sol (also named gpt-5.6) requires reasoning off for Chat Completions with function tools.
-    if (!messages && (body.model === "openai/gpt-5.6" || body.model === "openai/gpt-5.6-sol") &&
+    if (!messages && isOpenAiGpt56(body.model) &&
         Array.isArray(body.tools) && body.tools.some(tool => tool?.type === "function")) {
       body.reasoning_effort = "none";
     }
