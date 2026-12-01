@@ -335,7 +335,8 @@ export class ModelService {
       prompt: "Reply with one word: ok",
       maxOutputTokens: 64,
       providerOptions: this.host.cacheOptions(),
-      abortSignal: AbortSignal.timeout(30_000),
+      // A Kiro trial includes starting the CLI and opening its first session.
+      abortSignal: AbortSignal.timeout(isKiro(model) ? 5 * 60_000 : 30_000),
       onStepEnd: (step) => this.recordUsage(step, { kind: "trial", via: "" })
     });
     return result.response.headers?.[MEMORY_HEADER] !== "off";

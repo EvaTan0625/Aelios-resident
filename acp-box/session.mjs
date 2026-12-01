@@ -79,9 +79,9 @@ export class Session {
       }
     }).start();
     try {
-      const initialized = await this.conn.request("initialize", { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {}, clientInfo: { name: "acp-box", version: "1" } }, 30_000);
+      const initialized = await this.conn.request("initialize", { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {}, clientInfo: { name: "acp-box", version: "1" } }, this.plug.name === "kiro" ? 60_000 : 30_000);
       this.supportsImages = initialized.agentCapabilities?.promptCapabilities?.image === true;
-      const created = await this.conn.request("session/new", { cwd: join(this.home, "work"), mcpServers: [] }, 60_000);
+      const created = await this.conn.request("session/new", { cwd: join(this.home, "work"), mcpServers: [] }, this.plug.name === "kiro" ? 180_000 : 60_000);
       if (typeof created.sessionId !== "string" || !created.sessionId) throw new AcpError("the helper gave no session id", -32603);
       this.sessionId = created.sessionId;
     } catch (error) {
