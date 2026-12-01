@@ -65,6 +65,30 @@ try {
       console.log(`PASS ${id} ${stream ? "stream" : "generate"}: summary, tool continuation, saved web activity, and token usage`);
     }
   }
+  for (const id of ["openai/gpt-5.6", "openai/gpt-5.6-sol", "openai/gpt-5.4", "chatgpt/gpt-5.6-sol"]) {
+    for (const withTools of [true, false]) {
+      for (const stream of [true, false]) {
+        let calls = 0;
+        globalThis.fetch = async (url, init) => {
+          assert.equal(String(url), "https://memory.example/test/v1/chat/completions");
+          const body = JSON.parse(init.body);
+          assert.equal(body.model, id);
+          assert.equal(Boolean(body.tools?.length), withTools);
+          const needsNone = withTools && ["openai/gpt-5.6", "openai/gpt-5.6-sol"].includes(id);
+          assert.equal(body.reasoning_effort, needsNone ? "none" : undefined);
+          calls++;
+          if (calls === 2) assert.ok(body.messages.some(message => message.role === "tool"));
+          return answer(body.stream, withTools && calls === 1, false);
+        };
+        const options = { model: aeliosModel(memory, id), prompt: "Hello",
+          ...(withTools ? { tools: { ping: tool({ inputSchema: jsonSchema({ type: "object" }), execute: async () => "pong" }) }, stopWhen: stepCountIs(2) } : {}) };
+        const result = stream ? streamText(options) : await generateText(options);
+        assert.equal(await result.text, "OK");
+        assert.equal(calls, withTools ? 2 : 1);
+      }
+    }
+    console.log(`PASS ${id}: reasoning effort with and without tools, streaming and non-streaming`);
+  }
   assert.equal(aeliosModel(memory, "openai/gpt-5").provider, "aelios.chat");
   console.log("PASS non-subscription model routing stays unchanged");
 } finally { globalThis.fetch = realFetch; }

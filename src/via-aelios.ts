@@ -156,6 +156,11 @@ function sender(messages: boolean, auxiliary: boolean, report?: MemoryReport, th
     // Claude's earlier thinking goes back without its blocks, for the reason in claude-run.ts.
     if (messages) body = withoutOldThinkingIn(body);
     if (messages && thinking) body = withThinking(body, typeof thinking.effort === "function" ? thinking.effort() : thinking.effort);
+    // GPT-5.6 Sol (also named gpt-5.6) requires reasoning off for Chat Completions with function tools.
+    if (!messages && (body.model === "openai/gpt-5.6" || body.model === "openai/gpt-5.6-sol") &&
+        Array.isArray(body.tools) && body.tools.some(tool => tool?.type === "function")) {
+      body.reasoning_effort = "none";
+    }
     if (completionTokens && body.max_tokens !== undefined) {
       const { max_tokens, ...rest } = body;
       body = { ...rest, max_completion_tokens: rest.max_completion_tokens ?? max_tokens };
